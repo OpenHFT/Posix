@@ -11,9 +11,20 @@ import org.junit.Test;
 
 public class UnixConstantsTest {
     @Test
+    @SuppressWarnings("deprecation")
+    public void retainsLegacyValuesAlongsideSeekValues() {
+        WhenceFlag[] flags = {WhenceFlag.SEEK_SET, WhenceFlag.SEEK_CUR, WhenceFlag.SEEK_END,
+                WhenceFlag.SEEK_DATA, WhenceFlag.SEEK_HOLE};
+        for (int i = 0; i < flags.length; i++) {
+            assertEquals(i + 1, flags[i].value());
+            assertEquals(i, flags[i].seekValue());
+        }
+    }
+
+    @Test
     public void sparseSeekUsesDarwinConstantsWithoutChangingPublicValues() {
-        assertEquals(4, UnixConstants.whence(WhenceFlag.SEEK_DATA.value(), true));
-        assertEquals(3, UnixConstants.whence(WhenceFlag.SEEK_HOLE.value(), true));
+        assertEquals(4, UnixConstants.whence(WhenceFlag.SEEK_DATA.seekValue(), true));
+        assertEquals(3, UnixConstants.whence(WhenceFlag.SEEK_HOLE.seekValue(), true));
         for (int whence = 0; whence <= 4; whence++)
             assertEquals(whence, UnixConstants.whence(whence, false));
         for (int whence = 0; whence <= 2; whence++)
