@@ -10,7 +10,7 @@ Windows providers require a 64-bit Windows JVM. The Java 8 core supplies JNR
 `noop` or `ffm` to request a provider. Explicit requests never silently fall
 back. FFM requires Java 22+ and a separately built optional artifact.
 JNA interface and direct mapping are both available; no blanket zero-allocation
-claim is made.
+claim is made. See windows-qualification.adoc for measured allocation rates.
 
 == Implemented contracts
 
