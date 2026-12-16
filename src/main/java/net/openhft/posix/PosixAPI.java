@@ -91,7 +91,7 @@ public interface PosixAPI {
      * @see <a href="https://man7.org/linux/man-pages/man2/lseek.2.html">lseek(2)</a>
      */
     default long lseek(int fd, long offset, WhenceFlag whence) {
-        return lseek(fd, offset, whence.value());
+        return lseek(fd, offset, whence.seekValue());
     }
 
     /**
@@ -253,6 +253,40 @@ public interface PosixAPI {
     int msync(long address, long length, int mode);
 
     /**
+     * Flushes a caller-owned mapped view without taking ownership of its address
+     * or file handle. The caller must keep the entire range mapped until return.
+     * This is not a file metadata or durable-storage guarantee; the mapping owner
+     * must additionally force its retained file handle when that is required.
+     * Unsupported providers throw rather than reporting successful work.
+     */
+    default int flushMappedView(long address, long length) {
+        throw new UnsupportedOperationException("External mapped-view flushing is unavailable");
+    }
+
+    /**
+     * Requests cache prefetch for a caller-owned mapped range. True means only
+     * that the hint was accepted, not writable-page population or residency.
+     * False means unsupported or failed; ordinary demand paging remains valid.
+     */
+    default boolean prefetchMappedView(long address, long length) {
+        return false;
+    }
+
+    /** Retained file identity for flushing after the original descriptor closes. */
+    interface FileSync extends AutoCloseable {
+        void force() throws java.io.IOException;
+        @Override void close() throws java.io.IOException;
+    }
+
+    /**
+     * Duplicates the caller's file handle. The caller must prevent descriptor
+     * closure during this call and close the returned resource exactly once.
+     */
+    default FileSync retainFileSync(java.io.FileDescriptor descriptor) throws java.io.IOException {
+        throw new UnsupportedOperationException("Retained file flushing is unavailable");
+    }
+
+    /**
      * Unmap a region previously mapped with {@code mmap}.
      *
      * @param addr   start address
@@ -373,7 +407,7 @@ public interface PosixAPI {
      */
     default String sched_getaffinity_summary(int pid) {
         final int nprocs_conf = get_nprocs_conf();
-        final int size = Math.max(8, (nprocs_conf + 7) / 64 * 8);
+        final int size = (int) Math.max(8L, ((long) nprocs_conf + 63) / 64 * 8);
         long ptr = malloc(size);
         boolean set = false;
         int start = 0;
@@ -383,8 +417,8 @@ public interface PosixAPI {
             if (ret != 0)
                 return "na: " + lastError();
             for (int i = 0; i < nprocs_conf; i++) {
-                final int b = UNSAFE.getInt(ptr + i / 32);
-                if (((b >> i) & 1) != 0) {
+                final int b = UNSAFE.getByte(ptr + i / 8);
+                if (((b >> (i & 7)) & 1) != 0) {
                     if (!set) {
                         start = i;
                         set = true;
@@ -425,7 +459,9 @@ public interface PosixAPI {
      */
     default int sched_setaffinity_as(int pid, int cpu) {
         final int nprocs_conf = get_nprocs_conf();
-        final int size = Math.max(8, (nprocs_conf + 7) / 64 * 8);
+        if (cpu < 0 || cpu >= nprocs_conf)
+            throw new IllegalArgumentException("CPU outside configured range: " + cpu);
+        final int size = (int) Math.max(8L, ((long) nprocs_conf + 63) / 64 * 8);
         long ptr = malloc(size);
         try {
             for (int i = 0; i < size; i += 4)
@@ -451,15 +487,17 @@ public interface PosixAPI {
      */
     default int sched_setaffinity_range(int pid, int from, int to) {
         final int nprocs_conf = get_nprocs_conf();
-        final int size = Math.max(8, (nprocs_conf + 7) / 64 * 8);
+        if (from < 0 || to < from || to >= nprocs_conf)
+            throw new IllegalArgumentException("Invalid inclusive CPU range: " + from + "-" + to);
+        final int size = (int) Math.max(8L, ((long) nprocs_conf + 63) / 64 * 8);
         long ptr = malloc(size);
         try {
             for (int i = 0; i < size; i += 4)
                 UNSAFE.putInt(ptr + i, 0);
 
             for (int i = from; i <= to; i++) {
-                UNSAFE.putInt(ptr + i / 32,
-                        UNSAFE.getInt(ptr + i / 32) | (1 << i));
+                UNSAFE.putByte(ptr + i / 8,
+                        (byte) (UNSAFE.getByte(ptr + i / 8) | (1 << (i & 7))));
             }
             return sched_setaffinity(pid, size, ptr);
         } finally {
