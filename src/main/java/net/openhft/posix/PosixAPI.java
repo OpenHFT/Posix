@@ -91,7 +91,7 @@ public interface PosixAPI {
      * @see <a href="https://man7.org/linux/man-pages/man2/lseek.2.html">lseek(2)</a>
      */
     default long lseek(int fd, long offset, WhenceFlag whence) {
-        return lseek(fd, offset, whence.value());
+        return lseek(fd, offset, whence.seekValue());
     }
 
     /**

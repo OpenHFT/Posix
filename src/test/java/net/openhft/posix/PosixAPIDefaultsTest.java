@@ -16,7 +16,7 @@ public class PosixAPIDefaultsTest {
 
         assertEquals(7, stub.lastLseekFd);
         assertEquals(123L, stub.lastLseekOffset);
-        assertEquals(WhenceFlag.SEEK_CUR.value(), stub.lastLseekWhence);
+        assertEquals(WhenceFlag.SEEK_CUR.seekValue(), stub.lastLseekWhence);
         assertEquals(RecordingPosix.LSEEK_RESULT, result);
     }
 
