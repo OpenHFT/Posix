@@ -48,7 +48,9 @@ full flag coverage via `MMapProt`, `MMapFlag`, `MAdviseFlag`,
 `MSyncFlag`, `MclFlag`. Memory locking returns `false` for resource,
 permission, transient and unsupported-operation errors; other errors
 raise `PosixRuntimeException` with the saved `errno`. Raw `mlock2`
-syscalls are used only for recognised Linux CPU ABIs. On macOS,
+syscalls are used only for recognised Linux CPU ABIs. If on-fault locking
+is unavailable on Linux, callers can choose eager locking explicitly with
+`mlock`. On macOS,
 `mlock2` uses `mlock`, including when on-fault locking is requested.
 `MlockResultTest` checks both routing decisions independently of the
 test host and verifies that unexpected errors preserve the first errno.

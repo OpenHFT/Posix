@@ -104,7 +104,28 @@ public class MlockResultTest {
             assertFalse("unknown ABI must report unavailable", api.mlock2(1L, LOCK_LENGTH, true));
             assertEquals("libc binding attempted once", 1, calls.mlock2Calls.get());
             assertEquals("no raw syscall on unknown ABI", 0, calls.syscallCalls.get());
+            assertEquals("no implicit eager lock", 0, calls.mlockCalls.get());
             assertEquals("unavailable sentinel must not read errno", 0, errnoReads.get());
+        }
+    }
+
+    /** Linux callers choose when to lock the entire range eagerly. */
+    @Test
+    public void unsupportedOnFaultLockLeavesEagerLockToCaller() {
+        for (boolean missingBinding : new boolean[]{false, true}) {
+            NativeCalls calls = new NativeCalls();
+            calls.mlock2Unavailable = missingBinding;
+            calls.mlock2Result = -1;
+            calls.syscallResult = -1;
+            JNRPosixAPI api = calls.api(Errno.ENOSYS.intValue(), TEST_SYSCALL);
+
+            assertFalse(api.mlock2(1L, LOCK_LENGTH, true));
+            assertEquals(1, calls.mlock2Calls.get());
+            assertEquals(missingBinding ? 1 : 0, calls.syscallCalls.get());
+            assertEquals(0, calls.mlockCalls.get());
+
+            assertTrue(api.mlock(1L, LOCK_LENGTH));
+            assertEquals(1, calls.mlockCalls.get());
         }
     }
 

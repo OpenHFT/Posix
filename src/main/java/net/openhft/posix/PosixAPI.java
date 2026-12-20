@@ -200,8 +200,10 @@ public interface PosixAPI {
      * first access when {@code lockOnFault} is {@code true}. The default
      * implementation returns {@code false}. Failure reasons mirror those of
      * {@code mlock} and also include lack of kernel support for {@code mlock2}.
-     * The JNR provider returns {@code false} for Linux {@code ENOSYS}; on macOS,
-     * where {@code mlock2} is absent, it performs an eager {@code mlock} instead.
+     * On Linux, JNR returns {@code false} if the kernel reports {@code ENOSYS}
+     * or if neither the binding nor a known syscall number is available.
+     * Call {@link #mlock(long, long)} explicitly if faulting in the whole range
+     * is acceptable. On macOS JNR always uses eager {@code mlock}.
      * Invalid ranges and other unexpected JNR errors are reported as exceptions,
      * consistently with {@code mlock}.
      *

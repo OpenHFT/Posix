@@ -171,31 +171,25 @@ public final class JNRPosixAPI implements PosixAPI {
     }
 
     /**
-     * Performs the mlock2 system call.
+     * On Linux an eager fallback could fault in the entire mapping.
+     * Leave the choice to the caller if on-fault locking is unavailable.
      *
-     * @param addr The address to lock.
-     * @param length The length of the memory to lock.
-     * @param lockOnFault Whether to lock on fault.
-     * @return The result of the mlock2 system call.
+     * @param addr first address of the mapping
+     * @param length number of bytes to lock
+     * @param lockOnFault request deferred locking
+     * @return native result, or {@link #MLOCK2_UNAVAILABLE} if no safe
+     *         native call is available
      */
-    //! Use eager mlock when on-fault locking was not requested or macOS lacks mlock2.
-    //! MlockResultTest#lockWithoutOnFaultUsesMlockWrapper and
-    //! #macOnFaultUsesMlockAndPreservesItsResult assert the selected wrapper and its result;
-    //! these platform-routing proxies do not replace a real macOS execution receipt.
     private int mlock2Native(long addr, long length, boolean lockOnFault) {
-        // Degrade to mlock for all platforms if lockOnFault not set
-        // or always for macOS which doesn't support mlock2 at all
+        // macOS has no on-fault operation and uses eager locking.
         if (!lockOnFault || macOS) {
             return jnr.mlock(addr, length);
         }
 
         try {
-            //! Prefer libc's mlock2 binding; use a raw number only when the symbol is absent and the ABI is known.
-            //! MlockResultTest#mlock2PrefersLibcBinding, #missingBindingUsesAbiSpecificSyscall and
-            //! #missingBindingOnUnknownAbiDoesNotInvokeRawSyscall check these branches. Guessing a number
-            //! for an unknown ABI could invoke an unrelated syscall.
             return jnr.mlock2(addr, length, MLOCK_ONFAULT);
         } catch (UnsatisfiedLinkError unavailable) {
+            // A syscall number for another ABI could select an unrelated operation.
             if (mlock2SyscallNumber < 0)
                 return MLOCK2_UNAVAILABLE;
             return jnr.syscall(mlock2SyscallNumber, addr, length, MLOCK_ONFAULT);
@@ -203,40 +197,20 @@ public final class JNRPosixAPI implements PosixAPI {
     }
 
     @Override
-    //! Call the native operation on every JVM vendor; a vendor-name shortcut must not report an unlocked page as locked.
-    //! MlockLocksMemoryTest#mlockReportedSuccessImpliesMemoryActuallyLocked checks a real VmLck increase
-    //! on its admitted Linux run. It does not qualify every vendor, ABI or the original Zing environment.
     public boolean mlock(long addr, long length) {
         return handleMlockResult(jnr.mlock(addr, length), "mlock length: " + length + " ");
     }
 
     @Override
-    //! Apply the same honest native-result interpretation to mlock2, including unsupported fallback.
-    //! MlockResultTest#expectedResultsAreInterpretedForMlockAndMlock2 requires success only for zero,
-    //! false for expected inability to lock, and an exception for unexpected errno.
     public boolean mlock2(long addr, long length, boolean lockOnFault) {
         return handleMlockResult(mlock2Native(addr, length, lockOnFault), "mlock2 length: " + length + " ");
     }
 
     /**
-     * Interprets an {@code mlock}/{@code mlock2} native result honestly.
-     * <p>
-     * POSIX {@code mlock} returns {@code 0} on success and {@code -1} on failure with the reason in
-     * {@code errno} - so the previous {@code result == ENOMEM} comparison could never match (the
-     * result is {@code -1}, not the errno value) and every failure was thrown. It also short-circuited
-     * to {@code return true} on Azul without locking anything, reporting success while the memory was
-     * not locked. Both are corrected here: call the native op on every vendor, read {@code errno} on
-     * failure, and map the expected "cannot lock" conditions (permission / limit / transient) to
-     * {@code false} while still throwing on genuinely unexpected errors. This is what unblocked the
-     * original Azul/Zing {@code ENOMEM} case (Posix#15) - gracefully, without a false success.
+     * Both native calls return zero on success and set errno on failure.
+     * A missing binding on an unknown ABI leaves errno untouched, so handle
+     * that case before reading a possibly stale value.
      */
-    //! Native failure returns -1, not the errno value. Read errno once and return false for the
-    //! documented permission/resource/transient/unsupported cases; retain unexpected failures.
-    //! MlockResultTest#expectedResultsAreInterpretedForMlockAndMlock2 would throw instead of
-    //! returning false if ENOMEM were compared with the raw return value.
-    //! MlockResultTest#unavailableSentinelDoesNotReadErrno checks false, one missing-symbol attempt,
-    //! no raw syscall and zero errno reads for stale 0/EINVAL/ENOSYS. Reading stale errno for the
-    //! unavailable sentinel could change its false result or throw.
     private boolean handleMlockResult(int result, String msg) {
         if (result == 0)
             return true;
