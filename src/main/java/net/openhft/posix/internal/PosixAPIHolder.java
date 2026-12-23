@@ -9,6 +9,9 @@ import net.openhft.posix.internal.jnr.JNRPosixAPI;
 import net.openhft.posix.internal.jnr.WinJNRPosixAPI;
 import net.openhft.posix.internal.noop.NoOpPosixAPI;
 
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+
 /**
  * Holds the selected {@link PosixAPI} provider for this JVM.
  * <p>The fallback order is {@code JNRPosixAPI},
@@ -20,7 +23,7 @@ public class PosixAPIHolder {
 
     /**
      * Loads the fastest compatible provider into {@link #POSIX_API}.
-     * Not thread-safe while {@link #POSIX_API} is {@code null}.
+     * Serialises first use and preserves caller interrupts throughout native loading.
      * Providers are tried in the order {@code JNRPosixAPI},
      * {@code WinJNRPosixAPI} then {@code NoOpPosixAPI}
      * (see POSIX-FN-002).
@@ -28,6 +31,41 @@ public class PosixAPIHolder {
     public static synchronized void loadPosixApi() {
         if (POSIX_API != null)
             return;
+
+        runWithoutInterruption(PosixAPIHolder::loadRequestedProvider);
+    }
+
+    static void runWithoutInterruption(Runnable action) {
+        // An interrupt arriving during extraction can poison native static initialisers.
+        // Isolate the first load from shutdown interrupts on its caller.
+        FutureTask<Void> load = new FutureTask<>(action, null);
+        Thread loader = new Thread(load, "chronicle-posix-init");
+        loader.setDaemon(true);
+        boolean interrupted = Thread.interrupted();
+        try {
+            loader.start();
+            for (;;) {
+                try {
+                    load.get();
+                    return;
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                } catch (ExecutionException e) {
+                    Throwable cause = e.getCause();
+                    if (cause instanceof Error)
+                        throw (Error) cause;
+                    if (cause instanceof RuntimeException)
+                        throw (RuntimeException) cause;
+                    throw new IllegalStateException("Native provider initialisation failed", cause);
+                }
+            }
+        } finally {
+            if (interrupted)
+                Thread.currentThread().interrupt();
+        }
+    }
+
+    private static void loadRequestedProvider() {
 
         PosixAPI posixAPI;
         try {
