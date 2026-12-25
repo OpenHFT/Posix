@@ -40,6 +40,7 @@ public final class JNRPosixAPI implements PosixAPI {
     static final int LOCK_EX = 2;
     static final int LOCK_UN = 8;
     static final int MLOCK_ONFAULT = 1;
+    private static final boolean LINUX = NATIVE_PLATFORM.getOS() == Platform.OS.LINUX;
     static final int SYS_mlock2; // mlock2 syscall value
 
     static {
@@ -67,8 +68,7 @@ public final class JNRPosixAPI implements PosixAPI {
 
     /**
      * Determines the appropriate method for getting the thread ID (gettid).
-     * The JNR binding is tried first and, if missing, the raw syscall numbers
-     * 224 or 186 are used.
+     * The libc binding is tried first; Linux has an architecture-specific syscall fallback.
      *
      * @return A supplier for the gettid method.
      */
@@ -79,9 +79,13 @@ public final class JNRPosixAPI implements PosixAPI {
         } catch (UnsatisfiedLinkError expected) {
             // ignored
         }
-        if (UnsafeMemory.IS32BIT)
-            return () -> jnr.syscall(224);
-        return () -> jnr.syscall(186);
+        final int syscall = UnixConstants.gettidSyscall(NATIVE_PLATFORM.getCPU().toString());
+        return LINUX && syscall >= 0 ? () -> jnr.syscall(syscall) : JNRPosixAPI::unsupported;
+    }
+
+    private static int unsupported() {
+        RUNTIME.setLastError(Errno.ENOSYS.intValue());
+        return -1;
     }
 
     @Override
@@ -386,7 +390,7 @@ public final class JNRPosixAPI implements PosixAPI {
                 throw new IllegalArgumentException(lastErrorStr() + ", ret: " + ret);
             if (UnsafeMemory.IS32BIT)
                 return (UNSAFE.getInt(ptr) & 0xFFFFFFFFL) * 1_000_000_000L + UNSAFE.getInt(ptr + 4);
-            return UNSAFE.getLong(ptr) * 1_000_000_000L + UNSAFE.getInt(ptr + 8);
+            return UNSAFE.getLong(ptr) * 1_000_000_000L + UNSAFE.getLong(ptr + 8);
         } finally {
             free(ptr);
         }
