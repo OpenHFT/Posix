@@ -70,9 +70,7 @@ public final class JNRPosixAPI implements PosixAPI {
         this(jnr, lastErrorSupplier, mlock2SyscallNumber, OS.isMacOSX());
     }
 
-    //! Inject native calls, errno and OS routing so result/fallback tests can distinguish them on one host.
-    //! Production still binds RUNTIME::getLastError. MlockResultTest#macOnFaultUsesMlockAndPreservesItsResult
-    //! and #mlockUnexpectedErrorUsesCapturedErrno use this seam; proxy results are not native ABI qualification.
+    // Package-private seam for injecting native calls, errno, and OS routing in tests.
     JNRPosixAPI(final JNRPosixInterface nativeApi,
                final IntSupplier errnoSupplier,
                final int syscallNumber, final boolean macPlatform) {
@@ -142,10 +140,7 @@ public final class JNRPosixAPI implements PosixAPI {
         return throwPosixException(msg, lastErrorSupplier.getAsInt());
     }
 
-    //! Use the errno captured immediately after the failing call; a second read can overwrite the cause.
-    //! MlockResultTest#mlockUnexpectedErrorUsesCapturedErrno and
-    //! #mlock2UnexpectedErrorUsesCapturedErrno change the supplier after its first read and require
-    //! the original errno. Re-reading during exception construction breaks those assertions.
+    // Use the errno captured immediately after the failing call so later reads cannot overwrite it.
     private RuntimeException throwPosixException(final String msg,
                                                 final int lastError) {
         for (Errno errno : Errno.values()) {
@@ -237,10 +232,8 @@ public final class JNRPosixAPI implements PosixAPI {
         return "errno " + lastError;
     }
 
-    //! Raw syscall numbers depend on OS and CPU ABI, not just ARM or word size.
-    //! MlockResultTest#syscallNumbersAreSelectedByActualAbi distinguishes AArch64/ARM32/x86;
-    //! #linuxSyscallNumbersAreNeverUsedOnAnotherUnixAbi rejects foreign kernels. Unknown ABIs
-    //! remain unsupported rather than guessing; these dispatch assertions are not native execution on every ABI.
+    // Raw syscall numbers depend on OS and CPU ABI, not just CPU family or word size;
+    // leave unknown ABIs unsupported rather than guessing.
     static int mlock2SyscallNumber(Platform.OS operatingSystem, String architecture) {
         if (operatingSystem != Platform.OS.LINUX)
             return -1;
