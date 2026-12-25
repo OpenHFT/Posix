@@ -130,15 +130,7 @@ public final class JNRPosixAPI implements PosixAPI {
     public long mmap(long addr, long length, int prot, int flags, int fd, long offset) {
 
         final Pointer wrap = addr == 0 ? NULL : Pointer.wrap(RUNTIME, addr);
-        final long mmap = jnr.mmap(wrap, length, prot, flags, fd, offset);
-        if (mmap == 0 || mmap == -1) {
-            final int lastError = RUNTIME.getLastError();
-            for (Errno errno : Errno.values()) {
-                if (errno.intValue() == lastError)
-                    throw new PosixRuntimeException(errno.toString(), lastError);
-            }
-        }
-        return mmap;
+        return jnr.mmap(wrap, length, prot, flags, fd, offset);
     }
 
     /**
@@ -354,18 +346,12 @@ public final class JNRPosixAPI implements PosixAPI {
 
     @Override
     public int sched_setaffinity(int pid, int cpusetsize, long mask) {
-        int ret = jnr.sched_setaffinity(pid, cpusetsize, Pointer.wrap(Runtime.getSystemRuntime(), mask));
-        if (ret != 0)
-            throw new IllegalArgumentException(lastErrorStr() + ", ret: " + ret);
-        return ret;
+        return jnr.sched_setaffinity(pid, cpusetsize, Pointer.wrap(RUNTIME, mask));
     }
 
     @Override
     public int sched_getaffinity(int pid, int cpusetsize, long mask) {
-        int ret = jnr.sched_getaffinity(pid, cpusetsize, Pointer.wrap(Runtime.getSystemRuntime(), mask));
-        if (ret != 0)
-            throw new IllegalArgumentException(lastErrorStr() + ", ret: " + ret);
-        return ret;
+        return jnr.sched_getaffinity(pid, cpusetsize, Pointer.wrap(RUNTIME, mask));
     }
 
     @Override
