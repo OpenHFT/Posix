@@ -6,6 +6,8 @@
 == Selection and requirements
 
 Windows providers require a 64-bit Windows JVM. JNR is the automatic default.
+Set `chronicle.posix.provider` to `jnr` or `noop` to request a provider;
+explicit requests never silently fall back.
 
 == Implemented contracts
 

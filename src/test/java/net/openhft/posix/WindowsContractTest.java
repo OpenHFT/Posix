@@ -98,17 +98,24 @@ public class WindowsContractTest {
     // Provider selection owns JVM-global state, independently of a test instance.
     private static void verifyProviderSelection(String provider) throws Exception {
         PosixAPI previous = PosixAPIHolder.POSIX_API;
+        String property = System.getProperty("chronicle.posix.provider");
         try {
+            System.setProperty("chronicle.posix.provider", provider);
             PosixAPIHolder.POSIX_API = null;
             PosixAPI selected = PosixAPI.posix();
             assertEquals(create(provider).getClass(), selected.getClass());
             assertSame(selected, PosixAPI.posix());
+            System.setProperty("chronicle.posix.provider", "noop");
+            PosixAPIHolder.POSIX_API = null;
+            assertTrue(PosixAPI.posix() instanceof net.openhft.posix.internal.noop.NoOpPosixAPI);
             PosixAPI.useNoOpPosixApi();
             assertTrue(PosixAPI.posix() instanceof net.openhft.posix.internal.noop.NoOpPosixAPI);
             STATIC.add(PosixAPI.class.getMethod("posix").toGenericString());
             STATIC.add(PosixAPI.class.getMethod("useNoOpPosixApi").toGenericString());
         } finally {
             PosixAPIHolder.POSIX_API = previous;
+            if (property == null) System.clearProperty("chronicle.posix.provider");
+            else System.setProperty("chronicle.posix.provider", property);
         }
     }
 

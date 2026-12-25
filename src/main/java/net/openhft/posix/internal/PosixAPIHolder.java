@@ -29,6 +29,22 @@ public class PosixAPIHolder {
         if (POSIX_API != null)
             return;
 
+        String requested = System.getProperty("chronicle.posix.provider", "auto");
+        if (!"auto".equals(requested)) {
+            if ("noop".equals(requested)) {
+                useNoOpPosixApi();
+                return;
+            }
+            if ("jnr".equals(requested)) {
+                POSIX_API = Platform.getNativePlatform().isUnix()
+                        ? new JNRPosixAPI()
+                        : new WinJNRPosixAPI();
+            } else {
+                throw new IllegalArgumentException("Unknown POSIX provider: " + requested);
+            }
+            return;
+        }
+
         PosixAPI posixAPI;
         try {
             // Check if the native platform is Unix and load the appropriate API
