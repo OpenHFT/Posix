@@ -86,7 +86,12 @@ public final class JNRPosixAPI implements PosixAPI {
 
     @Override
     public int open(CharSequence path, int flags, int perm) {
-        return jnr.open(path, flags, perm);
+        int nativeFlags = UnixConstants.openFlags(flags);
+        if (nativeFlags < 0) {
+            RUNTIME.setLastError(Errno.EINVAL.intValue());
+            return -1;
+        }
+        return jnr.open(path, nativeFlags, perm);
     }
 
     @Override
