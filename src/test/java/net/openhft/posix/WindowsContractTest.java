@@ -9,6 +9,7 @@ import static org.junit.Assert.*;
 import static org.junit.Assume.assumeTrue;
 
 import net.openhft.posix.internal.PosixAPIHolder;
+import net.openhft.posix.internal.jna.WinJNAPosixAPI;
 import net.openhft.posix.internal.jnr.WinJNRPosixAPI;
 
 import org.junit.*;
@@ -30,7 +31,7 @@ public class WindowsContractTest {
     @Parameterized.Parameters(name = "{0}")
     public static Collection<Object[]> providers() {
         List<Object[]> result = new ArrayList<>();
-        for (String name : System.getProperty("posix.test.providers", "jnr").split(","))
+        for (String name : System.getProperty("posix.test.providers", "jnr,jna").split(","))
             result.add(new Object[] {name});
         return result;
     }
@@ -70,6 +71,7 @@ public class WindowsContractTest {
 
     private static PosixAPI create(String name) {
         if ("jnr".equals(name)) return new WinJNRPosixAPI();
+        if ("jna".equals(name)) return new WinJNAPosixAPI();
         throw new IllegalArgumentException("Unknown provider: " + name);
     }
 

@@ -6,6 +6,7 @@
     <Match>
         <Bug pattern="NM_METHOD_NAMING_CONVENTION"/>
         <Or>
+            <Class name="net.openhft.posix.internal.jna.WindowsJNANative"/>
             <Class name="net.openhft.posix.internal.jnr.WindowsJNRNative"/>
         </Or>
         <Method name="~(GetActiveProcessorCount|GetCurrentProcess|GetCurrentThread|GetCurrentThreadId|GetMaximumProcessorCount|GetProcessTimes|GetSystemTimeAsFileTime|GetThreadTimes)"/>

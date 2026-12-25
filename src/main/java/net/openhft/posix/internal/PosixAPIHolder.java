@@ -7,6 +7,7 @@ import jnr.ffi.Platform;
 import net.openhft.posix.PosixAPI;
 import net.openhft.posix.internal.jnr.JNRPosixAPI;
 import net.openhft.posix.internal.jnr.WinJNRPosixAPI;
+import net.openhft.posix.internal.jna.WinJNAPosixAPI;
 import net.openhft.posix.internal.noop.NoOpPosixAPI;
 
 /**
@@ -39,6 +40,8 @@ public class PosixAPIHolder {
                 POSIX_API = Platform.getNativePlatform().isUnix()
                         ? new JNRPosixAPI()
                         : new WinJNRPosixAPI();
+            } else if ("jna".equals(requested)) {
+                POSIX_API = new WinJNAPosixAPI();
             } else {
                 throw new IllegalArgumentException("Unknown POSIX provider: " + requested);
             }
