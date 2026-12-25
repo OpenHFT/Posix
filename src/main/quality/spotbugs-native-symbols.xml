@@ -9,6 +9,6 @@
             <Class name="net.openhft.posix.internal.jna.WindowsJNANative"/>
             <Class name="net.openhft.posix.internal.jnr.WindowsJNRNative"/>
         </Or>
-        <Method name="~(GetActiveProcessorCount|GetCurrentProcess|GetCurrentThread|GetCurrentThreadId|GetMaximumProcessorCount|GetProcessTimes|GetSystemTimeAsFileTime|GetThreadTimes)"/>
+        <Method name="~(CloseHandle|CreateFileMappingW|DuplicateHandle|FlushFileBuffers|FlushViewOfFile|GetActiveProcessorCount|GetCurrentProcess|GetCurrentThread|GetCurrentThreadId|GetFileSizeEx|GetMaximumProcessorCount|GetProcessTimes|GetSystemInfo|GetSystemTimeAsFileTime|GetThreadTimes|MapViewOfFile|PrefetchVirtualMemory|UnmapViewOfFile|VirtualLock)"/>
     </Match>
 </FindBugsFilter>

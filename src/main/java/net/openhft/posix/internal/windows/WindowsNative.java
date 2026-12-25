@@ -15,6 +15,7 @@ public interface WindowsNative {
     long _errno();
     long strerror(int errnum);
     int _getpid();
+    long _get_osfhandle(int fd);
     int GetCurrentThreadId();
     int GetActiveProcessorCount(int groupNumber);
     int GetMaximumProcessorCount(int groupNumber);
@@ -25,6 +26,36 @@ public interface WindowsNative {
             long process, long creationTime, long exitTime, long kernelTime, long userTime);
     int GetThreadTimes(
             long thread, long creationTime, long exitTime, long kernelTime, long userTime);
+    long CreateFileMappingW(
+            long file,
+            long fileMappingAttributes,
+            int protect,
+            int maximumSizeHigh,
+            int maximumSizeLow,
+            long name);
+    long MapViewOfFile(
+            long fileMappingObject,
+            int desiredAccess,
+            int fileOffsetHigh,
+            int fileOffsetLow,
+            long numberOfBytesToMap);
+    int UnmapViewOfFile(long baseAddress);
+    int CloseHandle(long object);
+    int FlushViewOfFile(long baseAddress, long numberOfBytesToFlush);
+    int FlushFileBuffers(long file);
+    int DuplicateHandle(
+            long sourceProcessHandle,
+            long sourceHandle,
+            long targetProcessHandle,
+            long targetHandle,
+            int desiredAccess,
+            int inheritHandle,
+            int options);
+    int GetFileSizeEx(long file, long fileSize);
+    void GetSystemInfo(long systemInfo);
+    int VirtualLock(long address, long size);
+    int PrefetchVirtualMemory(
+            long process, long numberOfEntries, long virtualAddresses, int flags);
     int winError();
     //CHECKSTYLE:ON MethodName
 }
