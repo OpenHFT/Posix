@@ -278,9 +278,10 @@ public interface PosixAPI {
      * Open a file.
      *
      * @param path  file path
-     * @param flags bit mask of {@code O_*}
+     * @param flags bit mask of {@link OpenFlag} values (translated to native OS flags on Unix)
      * @param perm  permissions
      * @return file descriptor
+     * @see OpenFlag
      * @see <a href="https://man7.org/linux/man-pages/man2/open.2.html">open(2)</a>
      */
     int open(CharSequence path, int flags, int perm);
