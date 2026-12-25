@@ -218,11 +218,24 @@ public class JNRPosixAPITest {
         assumeTrue("Windows and macOS doesn't support 'setaffinity'", isUnix() && !isMacOSX());
 
         int gettid = jnr.gettid();
-        assertEquals(0, jnr.sched_setaffinity_as(gettid, 1));
-        assertEquals("1-1", jnr.sched_getaffinity_summary(gettid));
-        assertEquals(0, jnr.sched_setaffinity_range(gettid, 2, 3));
-        assertEquals("2-3", jnr.sched_getaffinity_summary(gettid));
-        assertEquals(0, jnr.sched_setaffinity_range(gettid, 0, jnr.get_nprocs_conf()));
+        int count = jnr.get_nprocs_conf();
+        int size = net.openhft.posix.internal.PosixAPIHolder.cpuSetSize(count);
+        long original = jnr.malloc(size);
+        boolean captured = false;
+        try {
+            assertEquals(0, jnr.sched_getaffinity(gettid, size, original));
+            captured = true;
+            int cpu = 0;
+            while (cpu < count && (net.openhft.posix.internal.UnsafeMemory.UNSAFE.getByte(original + cpu / 8)
+                    & (1 << (cpu & 7))) == 0) cpu++;
+            assertTrue(cpu < count);
+            assertEquals(0, jnr.sched_setaffinity_as(gettid, cpu));
+            assertEquals(cpu + "-" + cpu, jnr.sched_getaffinity_summary(gettid));
+            assertEquals(0, jnr.sched_setaffinity_range(gettid, cpu, cpu));
+        } finally {
+            if (captured) assertEquals(0, jnr.sched_setaffinity(gettid, size, original));
+            jnr.free(original);
+        }
     }
 
     @Test
