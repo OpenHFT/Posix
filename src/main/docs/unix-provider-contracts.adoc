@@ -1,0 +1,22 @@
+= Unix provider contract corrections (FIX-292)
+:sectnums:
+:source-highlighter: rouge
+
+== Native boundary (POSIX-FN-003, POSIX-FN-004)
+
+Mapping and affinity failures preserve their native return values (`-1`) and
+`errno` instead of throwing. The `gettid` fallback uses an explicit
+architecture-specific Linux syscall table and reports `ENOSYS` on unsupported
+platforms. On 64-bit systems, `clock_gettime` reads the full 64-bit `tv_nsec`
+field. `Mapping` keeps unsigned inodes and paths containing spaces, and `du`
+requests explicit KiB units with a bounded wait and cleanup.
+
+Unix `OpenFlag` translation belongs to PR #108 and `mlock`/`mlock2` semantics
+belong to PR #89; this change expects both PRs alongside the `#94` base.
+
+== Verification (POSIX-TEST-014)
+
+`UnixContractTest` exercises mapping/affinity error returns and missing-file
+`du` failure on supported Unix hosts. `UnixConstantsTest` checks `gettid`
+syscall mapping without requiring that host. `UnsignedMappingTest` checks
+unsigned inodes and paths containing spaces.
