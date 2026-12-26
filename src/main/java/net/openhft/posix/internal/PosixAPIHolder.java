@@ -48,4 +48,14 @@ public class PosixAPIHolder {
     public static synchronized void useNoOpPosixApi() {
         POSIX_API = new NoOpPosixAPI("Explicitly disabled");
     }
+
+    /**
+     * Returns the affinity mask byte length for {@code nprocsConf} CPUs,
+     * rounded up to 8-byte words with a minimum of 8 bytes.
+     */
+    public static int cpuSetSize(int nprocsConf) {
+        if (nprocsConf <= 64)
+            return 8;
+        return (int) (((long) nprocsConf + 63L) / 64L * 8L);
+    }
 }
