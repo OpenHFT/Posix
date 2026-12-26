@@ -6,11 +6,18 @@ package net.openhft.posix.internal.windows;
 import static net.openhft.posix.internal.UnsafeMemory.UNSAFE;
 
 import net.openhft.posix.ClockId;
+import net.openhft.posix.MAdviseFlag;
+import net.openhft.posix.MMapFlag;
+import net.openhft.posix.MMapProt;
+import net.openhft.posix.MSyncFlag;
 import net.openhft.posix.OpenFlag;
 import net.openhft.posix.PosixAPI;
 
 import java.io.IOException;
 import java.nio.charset.Charset;
+import java.util.Map;
+import java.util.NavigableMap;
+import java.util.TreeMap;
 
 /** Shared Windows x64 contracts. Addresses must reference valid caller-owned memory.
  * Unsupported calls set CRT ENOSYS; the legacy void mlockall remains a no-op. */
@@ -35,8 +42,34 @@ public class WindowsPosixAPI implements PosixAPI {
     private static final int CRT_S_IWRITE = 0x80;
     private static final int ALL_PROCESSOR_GROUPS = 0xffff;
     private static final long WINDOWS_TO_UNIX_EPOCH_100NS = 116444736000000000L;
+    private static final int SYSTEM_INFO_SIZE = 48;
+    private static final int SYSTEM_INFO_ALLOCATION_GRANULARITY_OFFSET = 40;
+    private static final int WIN32_MEMORY_RANGE_ENTRY_SIZE = 16;
+    protected static final int DUPLICATE_SAME_ACCESS = 0x2;
+    private static final int PAGE_READONLY = 0x02;
+    private static final int PAGE_READWRITE = 0x04;
+    private static final int PAGE_WRITECOPY = 0x08;
+    private static final int FILE_MAP_COPY = 0x01;
+    private static final int FILE_MAP_WRITE = 0x02;
+    private static final int FILE_MAP_READ = 0x04;
+    private static final int FILE_MAP_READ_WRITE = FILE_MAP_READ | FILE_MAP_WRITE;
 
     protected final WindowsNative nativeApi;
+    private final Object viewsLock = new Object();
+    private final NavigableMap<Long, View> views = new TreeMap<>();
+
+    private static final class View {
+        final Object lock = new Object();
+        final long length, file;
+        final boolean writableShared;
+        boolean unmapped;
+
+        View(long length, long file, boolean writableShared) {
+            this.length = length;
+            this.file = file;
+            this.writableShared = writableShared;
+        }
+    }
 
     public WindowsPosixAPI(WindowsNative nativeApi) {
         if (!System.getProperty("os.name", "").startsWith("Windows") || UNSAFE.addressSize() != 8)
@@ -240,32 +273,130 @@ public class WindowsPosixAPI implements PosixAPI {
 
     @Override
     public long mmap(long addr, long length, int prot, int flags, int fd, long offset) {
-        return fail(ENOSYS);
+        if (addr != 0) return fail(ENOSYS);
+        if (length <= 0 || offset < 0 || offset > Long.MAX_VALUE - length) return fail(EINVAL);
+        if ((prot != MMapProt.PROT_READ.value() && prot != MMapProt.PROT_READ_WRITE.value())
+                || (flags != MMapFlag.SHARED.value() && flags != MMapFlag.PRIVATE.value()))
+            return fail(ENOSYS);
+        long file = nativeApi._get_osfhandle(fd);
+        if (file == -1) return -1;
+        long scratch = malloc(SYSTEM_INFO_SIZE), duplicate = 0, mapping = 0, view = 0;
+        try {
+            nativeApi.GetSystemInfo(scratch);
+            long granularity =
+                    UNSAFE.getInt(scratch + SYSTEM_INFO_ALLOCATION_GRANULARITY_OFFSET)
+                            & 0xffffffffL;
+            if (granularity == 0 || offset % granularity != 0) return fail(EINVAL);
+            if (nativeApi.GetFileSizeEx(file, scratch) == 0) return winFail();
+            if (offset + length > UNSAFE.getLong(scratch)) return fail(EINVAL);
+            long process = nativeApi.GetCurrentProcess();
+            if (nativeApi.DuplicateHandle(
+                            process, file, process, scratch, 0, 0, DUPLICATE_SAME_ACCESS)
+                    == 0)
+                return winFail();
+            duplicate = UNSAFE.getLong(scratch);
+            boolean writable = prot == MMapProt.PROT_READ_WRITE.value();
+            boolean shared = flags == MMapFlag.SHARED.value();
+            int protection = writable ? (shared ? PAGE_READWRITE : PAGE_WRITECOPY) : PAGE_READONLY;
+            int access = writable ? (shared ? FILE_MAP_READ_WRITE : FILE_MAP_COPY) : FILE_MAP_READ;
+            mapping = nativeApi.CreateFileMappingW(duplicate, 0, protection, 0, 0, 0);
+            if (mapping == 0) return winFail();
+            view =
+                    nativeApi.MapViewOfFile(
+                            mapping, access, (int) (offset >>> 32), (int) offset, length);
+            if (view == 0) return winFail();
+            synchronized (viewsLock) {
+                views.put(view, new View(length, duplicate, writable && shared));
+            }
+            long result = view;
+            duplicate = 0;
+            view = 0;
+            return result;
+        } finally {
+            if (view != 0) nativeApi.UnmapViewOfFile(view);
+            if (mapping != 0) nativeApi.CloseHandle(mapping);
+            if (duplicate != 0) nativeApi.CloseHandle(duplicate);
+            free(scratch);
+        }
     }
 
     @Override
     public int munmap(long addr, long length) {
-        return fail(ENOSYS);
+        final View view;
+        synchronized (viewsLock) {
+            view = views.get(addr);
+        }
+        if (view == null || view.length != length) return fail(EINVAL);
+        // Lock hierarchy: view.lock -> viewsLock (viewsLock never acquires view.lock).
+        synchronized (view.lock) {
+            if (view.unmapped) return fail(EINVAL);
+            if (nativeApi.UnmapViewOfFile(addr) == 0) return winFail();
+            view.unmapped = true;
+            synchronized (viewsLock) {
+                views.remove(addr, view);
+            }
+            return nativeApi.CloseHandle(view.file) != 0 ? 0 : winFail();
+        }
     }
 
     @Override
     public int msync(long addr, long length, int flags) {
-        return fail(ENOSYS);
+        if (flags != MSyncFlag.MS_SYNC.value()) return fail(ENOSYS);
+        if (length <= 0 || addr <= 0 || addr > Long.MAX_VALUE - length) return fail(EINVAL);
+        final View view;
+        synchronized (viewsLock) {
+            Map.Entry<Long, View> entry = views.floorEntry(addr);
+            if (entry == null) return fail(EINVAL);
+            long start = entry.getKey();
+            View candidate = entry.getValue();
+            if (addr - start > candidate.length || length > candidate.length - (addr - start))
+                return fail(EINVAL);
+            view = candidate;
+        }
+        synchronized (view.lock) {
+            if (view.unmapped) return fail(EINVAL);
+            if (nativeApi.FlushViewOfFile(addr, length) == 0) return winFail();
+            if (view.writableShared && nativeApi.FlushFileBuffers(view.file) == 0)
+                return winFail();
+            return 0;
+        }
     }
 
     @Override
     public int madvise(long addr, long length, int advice) {
-        return fail(ENOSYS);
+        if (advice != MAdviseFlag.MADV_WILLNEED.value()) return fail(ENOSYS);
+        if (addr == 0 || length <= 0) return fail(EINVAL);
+        long range = malloc(WIN32_MEMORY_RANGE_ENTRY_SIZE);
+        try {
+            UNSAFE.putLong(range, addr);
+            UNSAFE.putLong(range + 8, length);
+            try {
+                return nativeApi.PrefetchVirtualMemory(nativeApi.GetCurrentProcess(), 1, range, 0)
+                                != 0
+                        ? 0
+                        : winFail();
+            } catch (UnsatisfiedLinkError unsupported) {
+                return fail(ENOSYS);
+            }
+        } finally {
+            free(range);
+        }
     }
 
     @Override
     public boolean mlock(long addr, long length) {
-        fail(ENOSYS);
+        if (addr == 0 || length <= 0) {
+            fail(EINVAL);
+            return false;
+        }
+        if (nativeApi.VirtualLock(addr, length) != 0) return true;
+        winFail();
         return false;
     }
 
     @Override
     public boolean mlock2(long addr, long length, boolean onFault) {
+        if (!onFault) return mlock(addr, length);
         fail(ENOSYS);
         return false;
     }
