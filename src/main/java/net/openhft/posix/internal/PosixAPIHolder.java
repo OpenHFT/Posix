@@ -7,6 +7,7 @@ import jnr.ffi.Platform;
 import net.openhft.posix.PosixAPI;
 import net.openhft.posix.internal.jnr.JNRPosixAPI;
 import net.openhft.posix.internal.jnr.WinJNRPosixAPI;
+import net.openhft.posix.internal.jna.WinJNAPosixAPI;
 import net.openhft.posix.internal.noop.NoOpPosixAPI;
 
 /**
@@ -28,6 +29,24 @@ public class PosixAPIHolder {
     public static synchronized void loadPosixApi() {
         if (POSIX_API != null)
             return;
+
+        String requested = System.getProperty("chronicle.posix.provider", "auto");
+        if (!"auto".equals(requested)) {
+            if ("noop".equals(requested)) {
+                useNoOpPosixApi();
+                return;
+            }
+            if ("jnr".equals(requested)) {
+                POSIX_API = Platform.getNativePlatform().isUnix()
+                        ? new JNRPosixAPI()
+                        : new WinJNRPosixAPI();
+            } else if ("jna".equals(requested)) {
+                POSIX_API = new WinJNAPosixAPI();
+            } else {
+                throw new IllegalArgumentException("Unknown POSIX provider: " + requested);
+            }
+            return;
+        }
 
         PosixAPI posixAPI;
         try {
