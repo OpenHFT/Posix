@@ -253,6 +253,46 @@ public interface PosixAPI {
     int msync(long address, long length, int mode);
 
     /**
+     * Flushes a caller-owned mapped view without taking ownership of its address
+     * or file handle, and without registering foreign pointers in this provider's
+     * mapping table. The caller owns address bounds and mapping lifetime, must
+     * prevent concurrent unmap until return, and must flush the view before
+     * forcing its retained {@link FileSync} when durability or metadata sync is
+     * required. Unsupported providers throw rather than reporting success.
+     */
+    default int flushMappedView(long address, long length) {
+        throw new UnsupportedOperationException("External mapped-view flushing is unavailable");
+    }
+
+    /**
+     * Requests cache prefetch for a caller-owned mapped range. The caller owns
+     * address bounds and mapping lifetime and must prevent concurrent unmap until
+     * return. True means only that the hint was accepted, not writable-page
+     * population or residency. False means unsupported or failed; ordinary demand
+     * paging remains valid.
+     */
+    default boolean prefetchMappedView(long address, long length) {
+        return false;
+    }
+
+    /** Retained file identity for flushing after the original descriptor closes. */
+    interface FileSync extends AutoCloseable {
+        void force() throws java.io.IOException;
+        @Override void close() throws java.io.IOException;
+    }
+
+    /**
+     * Duplicates the caller's file handle for flushing after the original
+     * descriptor closes, without reopening by filename. The caller must prevent
+     * descriptor closure during this call, serialise or finish any {@code force()}
+     * before disposal, and close the returned resource exactly once. On Windows,
+     * reading {@code FileDescriptor.handle} relies on JDK-specific internals.
+     */
+    default FileSync retainFileSync(java.io.FileDescriptor descriptor) throws java.io.IOException {
+        throw new UnsupportedOperationException("Retained file flushing is unavailable");
+    }
+
+    /**
      * Unmap a region previously mapped with {@code mmap}.
      *
      * @param addr   start address
