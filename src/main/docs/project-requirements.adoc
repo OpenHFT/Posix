@@ -88,6 +88,5 @@ printing a latency histogram; exit 0 when all checks pass.
 | On Windows, verify byte-exact binary read/write including LF, CRLF and Ctrl-Z,
 EOF and zero-length writes, seeks beyond 4 GiB, truncation/extension with
 unchanged position, read-only and invalid descriptors, negative lengths,
-and thread-local CRT errno. See `WinJNRPosixAPITest` and
-link:windows-support.adoc[Windows support and coverage assessment].
+and thread-local CRT errno. See `WinJNRPosixAPITest`.
 |===
