@@ -278,7 +278,9 @@ public interface PosixAPI {
      * Open a file.
      *
      * @param path  file path
-     * @param flags bit mask of {@link OpenFlag} values (translated to native OS flags on Unix)
+     * @param flags bit mask of {@link OpenFlag} values (translated to native OS flags on Unix;
+     *              native Unix {@code O_*} masks from {@code jnr.constants.platform.OpenFlags}
+     *              are also accepted on Unix providers)
      * @param perm  permissions
      * @return file descriptor
      * @see OpenFlag
