@@ -6,7 +6,10 @@ package net.openhft.posix;
 /**
  * Flags for the {@code open(2)} system call.
  *
- * <p>The integer values mirror the glibc headers for binary compatibility.</p>
+ * <p>These are stable facade values, translated to each operating system's
+ * native constants by the provider. Flags that differ across Unix ABIs use
+ * high bit positions disjoint from native {@code O_*} headers so providers
+ * can translate {@code OpenFlag} masks without misinterpreting native masks.</p>
  *
  * @see <a href="https://man7.org/linux/man-pages/man2/open.2.html">open(2)</a>
  */
@@ -33,34 +36,34 @@ public enum OpenFlag {
     O_EXLOCK(0x0020),
 
     /** Signal process group when data is ready. */
-    O_ASYNC(0x0040),
+    O_ASYNC(0x0200_0000),
 
     /** Synchronous writes. */
-    O_FSYNC(0x0080),
+    O_FSYNC(0x0400_0000),
 
     /** Create if non-existent. */
-    O_CREAT(0x0200),
+    O_CREAT(0x0800_0000),
 
     /** Truncate to zero length. */
-    O_TRUNC(0x0400),
+    O_TRUNC(0x1000_0000),
 
     /** Error if already exists. */
-    O_EXCL(0x0800);
+    O_EXCL(0x2000_0000);
 
-    /** Native constant value. */
+    /** Stable facade value. */
     final int value;
 
     /**
-     * @param value native constant value
+     * @param value facade constant value
      */
     OpenFlag(int value) {
         this.value = value;
     }
 
     /**
-     * Returns the native integer to pass to {@code open}.
+     * Returns the facade integer to pass to {@link PosixAPI#open(CharSequence, int, int)}.
      *
-     * @return native integer constant
+     * @return facade integer constant
      */
     public int value() {
         return value;
