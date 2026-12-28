@@ -57,5 +57,6 @@ public interface WindowsNative {
     int PrefetchVirtualMemory(
             long process, long numberOfEntries, long virtualAddresses, int flags);
     int winError();
+    int GetFileInformationByHandleEx(long handle, int type, long info, int length);
     //CHECKSTYLE:ON MethodName
 }
