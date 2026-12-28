@@ -56,6 +56,24 @@ public interface WindowsNative {
     int VirtualLock(long address, long size);
     int PrefetchVirtualMemory(
             long process, long numberOfEntries, long virtualAddresses, int flags);
+    int SetFileInformationByHandle(long handle, int fileInfoClass, long fileInfo, int bufferSize);
+    int GetCompressedFileSizeW(long filename, long fileSizeHigh);
+    int LockFileEx(
+            long file,
+            int flags,
+            int reserved,
+            int numberOfBytesToLockLow,
+            int numberOfBytesToLockHigh,
+            long overlapped);
+    int UnlockFileEx(
+            long file,
+            int reserved,
+            int numberOfBytesToUnlockLow,
+            int numberOfBytesToUnlockHigh,
+            long overlapped);
+    long OpenThread(int desiredAccess, int inheritHandle, int threadId);
+    int GetThreadGroupAffinity(long thread, long groupAffinity);
+    int SetThreadGroupAffinity(long thread, long groupAffinity, long previousGroupAffinity);
     int winError();
     int GetFileInformationByHandleEx(long handle, int type, long info, int length);
     //CHECKSTYLE:ON MethodName

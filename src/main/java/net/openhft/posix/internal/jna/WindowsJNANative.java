@@ -102,6 +102,31 @@ public final class WindowsJNANative implements WindowsNative {
 
         int PrefetchVirtualMemory(
                 Pointer process, long numberOfEntries, Pointer virtualAddresses, int flags);
+
+        int SetFileInformationByHandle(Pointer handle, int fileInfoClass, Pointer fileInfo, int bufferSize);
+
+        int GetCompressedFileSizeW(Pointer filename, Pointer fileSizeHigh);
+
+        int LockFileEx(
+                Pointer file,
+                int flags,
+                int reserved,
+                int numberOfBytesToLockLow,
+                int numberOfBytesToLockHigh,
+                Pointer overlapped);
+
+        int UnlockFileEx(
+                Pointer file,
+                int reserved,
+                int numberOfBytesToUnlockLow,
+                int numberOfBytesToUnlockHigh,
+                Pointer overlapped);
+
+        Pointer OpenThread(int desiredAccess, int inheritHandle, int threadId);
+
+        int GetThreadGroupAffinity(Pointer thread, Pointer groupAffinity);
+
+        int SetThreadGroupAffinity(Pointer thread, Pointer groupAffinity, Pointer previousGroupAffinity);
     }
 
     private final Crt c = Native.load("msvcrt", Crt.class);
@@ -312,5 +337,64 @@ public final class WindowsJNANative implements WindowsNative {
     @Override
     public int GetFileInformationByHandleEx(long handle, int type, long info, int length) {
         return k.GetFileInformationByHandleEx(new Pointer(handle), type, new Pointer(info), length);
+    }
+
+    @Override
+    public int SetFileInformationByHandle(long handle, int fileInfoClass, long fileInfo, int bufferSize) {
+        return k.SetFileInformationByHandle(
+                new Pointer(handle), fileInfoClass, new Pointer(fileInfo), bufferSize);
+    }
+
+    @Override
+    public int GetCompressedFileSizeW(long filename, long fileSizeHigh) {
+        return k.GetCompressedFileSizeW(new Pointer(filename), new Pointer(fileSizeHigh));
+    }
+
+    @Override
+    public int LockFileEx(
+            long file,
+            int flags,
+            int reserved,
+            int numberOfBytesToLockLow,
+            int numberOfBytesToLockHigh,
+            long overlapped) {
+        return k.LockFileEx(
+                new Pointer(file),
+                flags,
+                reserved,
+                numberOfBytesToLockLow,
+                numberOfBytesToLockHigh,
+                new Pointer(overlapped));
+    }
+
+    @Override
+    public int UnlockFileEx(
+            long file,
+            int reserved,
+            int numberOfBytesToUnlockLow,
+            int numberOfBytesToUnlockHigh,
+            long overlapped) {
+        return k.UnlockFileEx(
+                new Pointer(file),
+                reserved,
+                numberOfBytesToUnlockLow,
+                numberOfBytesToUnlockHigh,
+                new Pointer(overlapped));
+    }
+
+    @Override
+    public long OpenThread(int desiredAccess, int inheritHandle, int threadId) {
+        return Pointer.nativeValue(k.OpenThread(desiredAccess, inheritHandle, threadId));
+    }
+
+    @Override
+    public int GetThreadGroupAffinity(long thread, long groupAffinity) {
+        return k.GetThreadGroupAffinity(new Pointer(thread), new Pointer(groupAffinity));
+    }
+
+    @Override
+    public int SetThreadGroupAffinity(long thread, long groupAffinity, long previousGroupAffinity) {
+        return k.SetThreadGroupAffinity(
+                new Pointer(thread), new Pointer(groupAffinity), new Pointer(previousGroupAffinity));
     }
 }

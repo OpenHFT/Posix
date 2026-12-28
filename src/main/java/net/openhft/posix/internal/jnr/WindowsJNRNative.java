@@ -42,6 +42,36 @@ public final class WindowsJNRNative implements WindowsNative {
         int GetFileInformationByHandleEx(
                 @uintptr_t long handle, int type, @uintptr_t long info, int length);
 
+        int SetFileInformationByHandle(
+                @uintptr_t long handle, int fileInfoClass, @uintptr_t long fileInfo, int bufferSize);
+
+        int GetCompressedFileSizeW(@uintptr_t long filename, @uintptr_t long fileSizeHigh);
+
+        int LockFileEx(
+                @uintptr_t long file,
+                int flags,
+                int reserved,
+                int numberOfBytesToLockLow,
+                int numberOfBytesToLockHigh,
+                @uintptr_t long overlapped);
+
+        int UnlockFileEx(
+                @uintptr_t long file,
+                int reserved,
+                int numberOfBytesToUnlockLow,
+                int numberOfBytesToUnlockHigh,
+                @uintptr_t long overlapped);
+
+        @uintptr_t
+        long OpenThread(int desiredAccess, int inheritHandle, int threadId);
+
+        int GetThreadGroupAffinity(@uintptr_t long thread, @uintptr_t long groupAffinity);
+
+        int SetThreadGroupAffinity(
+                @uintptr_t long thread,
+                @uintptr_t long groupAffinity,
+                @uintptr_t long previousGroupAffinity);
+
         int GetCurrentThreadId();
 
         int GetActiveProcessorCount(int groupNumber);
@@ -303,5 +333,52 @@ public final class WindowsJNRNative implements WindowsNative {
     @Override
     public int GetFileInformationByHandleEx(long handle, int type, long info, int length) {
         return k.GetFileInformationByHandleEx(handle, type, info, length);
+    }
+
+    @Override
+    public int SetFileInformationByHandle(long handle, int fileInfoClass, long fileInfo, int bufferSize) {
+        return k.SetFileInformationByHandle(handle, fileInfoClass, fileInfo, bufferSize);
+    }
+
+    @Override
+    public int GetCompressedFileSizeW(long filename, long fileSizeHigh) {
+        return k.GetCompressedFileSizeW(filename, fileSizeHigh);
+    }
+
+    @Override
+    public int LockFileEx(
+            long file,
+            int flags,
+            int reserved,
+            int numberOfBytesToLockLow,
+            int numberOfBytesToLockHigh,
+            long overlapped) {
+        return k.LockFileEx(
+                file, flags, reserved, numberOfBytesToLockLow, numberOfBytesToLockHigh, overlapped);
+    }
+
+    @Override
+    public int UnlockFileEx(
+            long file,
+            int reserved,
+            int numberOfBytesToUnlockLow,
+            int numberOfBytesToUnlockHigh,
+            long overlapped) {
+        return k.UnlockFileEx(file, reserved, numberOfBytesToUnlockLow, numberOfBytesToUnlockHigh, overlapped);
+    }
+
+    @Override
+    public long OpenThread(int desiredAccess, int inheritHandle, int threadId) {
+        return k.OpenThread(desiredAccess, inheritHandle, threadId);
+    }
+
+    @Override
+    public int GetThreadGroupAffinity(long thread, long groupAffinity) {
+        return k.GetThreadGroupAffinity(thread, groupAffinity);
+    }
+
+    @Override
+    public int SetThreadGroupAffinity(long thread, long groupAffinity, long previousGroupAffinity) {
+        return k.SetThreadGroupAffinity(thread, groupAffinity, previousGroupAffinity);
     }
 }
