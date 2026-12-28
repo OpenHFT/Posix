@@ -6,42 +6,45 @@ package net.openhft.posix;
 /**
  * Constants for the {@code lseek(2)} {@code whence} argument.
  *
- * <p>The integer values mirror the glibc headers for binary compatibility.</p>
+ * <p>Use {@link #seekValue()} for the integer overload of {@code PosixAPI.lseek}.</p>
  *
  * @see <a href="https://man7.org/linux/man-pages/man2/lseek.2.html">lseek(2)</a>
  */
 public enum WhenceFlag {
     /** Offset is set to {@code offset} bytes. */
-    SEEK_SET(1),
+    SEEK_SET(0),
 
     /** Add {@code offset} to the current location. */
-    SEEK_CUR(2),
+    SEEK_CUR(1),
 
     /** Set offset relative to end of file. */
-    SEEK_END(3),
+    SEEK_END(2),
 
     /** Move to the next data region at or after {@code offset}. */
-    SEEK_DATA(4),
+    SEEK_DATA(3),
 
     /** Move to the next hole at or after {@code offset}. */
-    SEEK_HOLE(5);
+    SEEK_HOLE(4);
 
-    // The integer value representing the whence flag
-    private final int value;
+    private final int seekValue;
 
-    /**
-     * @param value native constant value
-     */
-    WhenceFlag(int value) {
-        this.value = value;
+    WhenceFlag(int seekValue) {
+        this.seekValue = seekValue;
     }
 
     /**
-     * Returns the native integer to pass to {@code lseek}.
-     *
-     * @return native integer constant
+     * @return the portable whence value accepted by {@link PosixAPI#lseek(int, long, int)}
      */
+    public int seekValue() {
+        return seekValue;
+    }
+
+    /**
+     * @return the historical one-based flag value
+     * @deprecated Use {@link #seekValue()} or pass this enum directly to {@code lseek}.
+     */
+    @Deprecated
     public int value() {
-        return value;
+        return seekValue + 1;
     }
 }

@@ -34,8 +34,9 @@ public class JNRPosixAPITest {
         assertEquals(0, jnr.ftruncate(fd, 4096));
         // 'lseek' on Windows and macOS doesn't support following behavior
         if (isUnix() && !isMacOSX()) {
-            assertEquals(16, jnr.lseek(fd, 16, WhenceFlag.SEEK_DATA));
-            assertEquals(4095, jnr.lseek(fd, 4095, WhenceFlag.SEEK_DATA));
+            // ftruncate can create a sparse hole; SEEK_DATA is filesystem-dependent.
+            long data = jnr.lseek(fd, 16, WhenceFlag.SEEK_DATA);
+            assertTrue(data == -1 || (data >= 16 && data < 4096));
             assertEquals(-1, jnr.lseek(fd, 4096, WhenceFlag.SEEK_DATA));
         }
 
