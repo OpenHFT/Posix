@@ -8,6 +8,7 @@ import net.openhft.posix.PosixAPI;
 import net.openhft.posix.internal.jnr.JNRPosixAPI;
 import net.openhft.posix.internal.jnr.WinJNRPosixAPI;
 import net.openhft.posix.internal.jna.WinJNAPosixAPI;
+import net.openhft.posix.internal.jna.WinJNADirectPosixAPI;
 import net.openhft.posix.internal.noop.NoOpPosixAPI;
 
 import java.util.concurrent.ExecutionException;
@@ -79,6 +80,8 @@ public class PosixAPIHolder {
                         : new WinJNRPosixAPI();
             } else if ("jna".equals(requested)) {
                 POSIX_API = new WinJNAPosixAPI();
+            } else if ("jna-direct".equals(requested)) {
+                POSIX_API = new WinJNADirectPosixAPI();
             } else {
                 throw new IllegalArgumentException("Unknown POSIX provider: " + requested);
             }
