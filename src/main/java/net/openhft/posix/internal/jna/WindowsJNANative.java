@@ -29,6 +29,8 @@ public final class WindowsJNANative implements WindowsNative {
         Pointer strerror(int errnum);
 
         int _getpid();
+
+        Pointer _get_osfhandle(int fd);
     }
 
     public interface Kernel extends Library {
@@ -57,6 +59,47 @@ public final class WindowsJNANative implements WindowsNative {
                 Pointer exitTime,
                 Pointer kernelTime,
                 Pointer userTime);
+
+        Pointer CreateFileMappingW(
+                Pointer file,
+                Pointer fileMappingAttributes,
+                int protect,
+                int maximumSizeHigh,
+                int maximumSizeLow,
+                Pointer name);
+
+        Pointer MapViewOfFile(
+                Pointer fileMappingObject,
+                int desiredAccess,
+                int fileOffsetHigh,
+                int fileOffsetLow,
+                long numberOfBytesToMap);
+
+        int UnmapViewOfFile(Pointer baseAddress);
+
+        int CloseHandle(Pointer object);
+
+        int FlushViewOfFile(Pointer baseAddress, long numberOfBytesToFlush);
+
+        int FlushFileBuffers(Pointer file);
+
+        int DuplicateHandle(
+                Pointer sourceProcessHandle,
+                Pointer sourceHandle,
+                Pointer targetProcessHandle,
+                Pointer targetHandle,
+                int desiredAccess,
+                int inheritHandle,
+                int options);
+
+        int GetFileSizeEx(Pointer file, Pointer fileSize);
+
+        void GetSystemInfo(Pointer systemInfo);
+
+        int VirtualLock(Pointer address, long size);
+
+        int PrefetchVirtualMemory(
+                Pointer process, long numberOfEntries, Pointer virtualAddresses, int flags);
     }
 
     private final Crt c = Native.load("msvcrt", Crt.class);
@@ -105,6 +148,11 @@ public final class WindowsJNANative implements WindowsNative {
     @Override
     public int _getpid() {
         return c._getpid();
+    }
+
+    @Override
+    public long _get_osfhandle(int fd) {
+        return Pointer.nativeValue(c._get_osfhandle(fd));
     }
 
     @Override
@@ -157,6 +205,101 @@ public final class WindowsJNANative implements WindowsNative {
                 new Pointer(exitTime),
                 new Pointer(kernelTime),
                 new Pointer(userTime));
+    }
+
+    @Override
+    public long CreateFileMappingW(
+            long file,
+            long fileMappingAttributes,
+            int protect,
+            int maximumSizeHigh,
+            int maximumSizeLow,
+            long name) {
+        return Pointer.nativeValue(
+                k.CreateFileMappingW(
+                        new Pointer(file),
+                        new Pointer(fileMappingAttributes),
+                        protect,
+                        maximumSizeHigh,
+                        maximumSizeLow,
+                        new Pointer(name)));
+    }
+
+    @Override
+    public long MapViewOfFile(
+            long fileMappingObject,
+            int desiredAccess,
+            int fileOffsetHigh,
+            int fileOffsetLow,
+            long numberOfBytesToMap) {
+        return Pointer.nativeValue(
+                k.MapViewOfFile(
+                        new Pointer(fileMappingObject),
+                        desiredAccess,
+                        fileOffsetHigh,
+                        fileOffsetLow,
+                        numberOfBytesToMap));
+    }
+
+    @Override
+    public int UnmapViewOfFile(long baseAddress) {
+        return k.UnmapViewOfFile(new Pointer(baseAddress));
+    }
+
+    @Override
+    public int CloseHandle(long object) {
+        return k.CloseHandle(new Pointer(object));
+    }
+
+    @Override
+    public int FlushViewOfFile(long baseAddress, long numberOfBytesToFlush) {
+        return k.FlushViewOfFile(new Pointer(baseAddress), numberOfBytesToFlush);
+    }
+
+    @Override
+    public int FlushFileBuffers(long file) {
+        return k.FlushFileBuffers(new Pointer(file));
+    }
+
+    @Override
+    public int DuplicateHandle(
+            long sourceProcessHandle,
+            long sourceHandle,
+            long targetProcessHandle,
+            long targetHandle,
+            int desiredAccess,
+            int inheritHandle,
+            int options) {
+        return k.DuplicateHandle(
+                new Pointer(sourceProcessHandle),
+                new Pointer(sourceHandle),
+                new Pointer(targetProcessHandle),
+                new Pointer(targetHandle),
+                desiredAccess,
+                inheritHandle,
+                options);
+    }
+
+    @Override
+    public int GetFileSizeEx(long file, long fileSize) {
+        return k.GetFileSizeEx(new Pointer(file), new Pointer(fileSize));
+    }
+
+    @Override
+    public void GetSystemInfo(long systemInfo) {
+        k.GetSystemInfo(new Pointer(systemInfo));
+    }
+
+    @Override
+    public int VirtualLock(long address, long size) {
+        return k.VirtualLock(new Pointer(address), size);
+    }
+
+    @Override
+    public int PrefetchVirtualMemory(
+            long process, long numberOfEntries, long virtualAddresses, int flags) {
+        return k.PrefetchVirtualMemory(
+                new Pointer(process), numberOfEntries, new Pointer(virtualAddresses), flags);
     }
 
     @Override

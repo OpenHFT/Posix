@@ -5,6 +5,7 @@ package net.openhft.posix.internal.jnr;
 
 import jnr.ffi.LibraryLoader;
 import jnr.ffi.annotations.LongLong;
+import jnr.ffi.types.size_t;
 import jnr.ffi.types.uintptr_t;
 
 import net.openhft.posix.internal.windows.WindowsNative;
@@ -32,6 +33,9 @@ public final class WindowsJNRNative implements WindowsNative {
         long strerror(int errnum);
 
         int _getpid();
+
+        @uintptr_t
+        long _get_osfhandle(int fd);
     }
 
     public interface Kernel {
@@ -62,6 +66,52 @@ public final class WindowsJNRNative implements WindowsNative {
                 @uintptr_t long exitTime,
                 @uintptr_t long kernelTime,
                 @uintptr_t long userTime);
+
+        @uintptr_t
+        long CreateFileMappingW(
+                @uintptr_t long file,
+                @uintptr_t long fileMappingAttributes,
+                int protect,
+                int maximumSizeHigh,
+                int maximumSizeLow,
+                @uintptr_t long name);
+
+        @uintptr_t
+        long MapViewOfFile(
+                @uintptr_t long fileMappingObject,
+                int desiredAccess,
+                int fileOffsetHigh,
+                int fileOffsetLow,
+                @size_t long numberOfBytesToMap);
+
+        int UnmapViewOfFile(@uintptr_t long baseAddress);
+
+        int CloseHandle(@uintptr_t long object);
+
+        int FlushViewOfFile(@uintptr_t long baseAddress, @size_t long numberOfBytesToFlush);
+
+        int FlushFileBuffers(@uintptr_t long file);
+
+        int DuplicateHandle(
+                @uintptr_t long sourceProcessHandle,
+                @uintptr_t long sourceHandle,
+                @uintptr_t long targetProcessHandle,
+                @uintptr_t long targetHandle,
+                int desiredAccess,
+                int inheritHandle,
+                int options);
+
+        int GetFileSizeEx(@uintptr_t long file, @uintptr_t long fileSize);
+
+        void GetSystemInfo(@uintptr_t long systemInfo);
+
+        int VirtualLock(@uintptr_t long address, @size_t long size);
+
+        int PrefetchVirtualMemory(
+                @uintptr_t long process,
+                @size_t long numberOfEntries,
+                @uintptr_t long virtualAddresses,
+                int flags);
     }
 
     private final Crt c = LibraryLoader.create(Crt.class).load("msvcrt");
@@ -113,6 +163,11 @@ public final class WindowsJNRNative implements WindowsNative {
     }
 
     @Override
+    public long _get_osfhandle(int fd) {
+        return c._get_osfhandle(fd);
+    }
+
+    @Override
     public int GetCurrentThreadId() {
         return k.GetCurrentThreadId();
     }
@@ -152,6 +207,89 @@ public final class WindowsJNRNative implements WindowsNative {
     public int GetThreadTimes(
             long thread, long creationTime, long exitTime, long kernelTime, long userTime) {
         return k.GetThreadTimes(thread, creationTime, exitTime, kernelTime, userTime);
+    }
+
+    @Override
+    public long CreateFileMappingW(
+            long file,
+            long fileMappingAttributes,
+            int protect,
+            int maximumSizeHigh,
+            int maximumSizeLow,
+            long name) {
+        return k.CreateFileMappingW(
+                file, fileMappingAttributes, protect, maximumSizeHigh, maximumSizeLow, name);
+    }
+
+    @Override
+    public long MapViewOfFile(
+            long fileMappingObject,
+            int desiredAccess,
+            int fileOffsetHigh,
+            int fileOffsetLow,
+            long numberOfBytesToMap) {
+        return k.MapViewOfFile(
+                fileMappingObject, desiredAccess, fileOffsetHigh, fileOffsetLow, numberOfBytesToMap);
+    }
+
+    @Override
+    public int UnmapViewOfFile(long baseAddress) {
+        return k.UnmapViewOfFile(baseAddress);
+    }
+
+    @Override
+    public int CloseHandle(long object) {
+        return k.CloseHandle(object);
+    }
+
+    @Override
+    public int FlushViewOfFile(long baseAddress, long numberOfBytesToFlush) {
+        return k.FlushViewOfFile(baseAddress, numberOfBytesToFlush);
+    }
+
+    @Override
+    public int FlushFileBuffers(long file) {
+        return k.FlushFileBuffers(file);
+    }
+
+    @Override
+    public int DuplicateHandle(
+            long sourceProcessHandle,
+            long sourceHandle,
+            long targetProcessHandle,
+            long targetHandle,
+            int desiredAccess,
+            int inheritHandle,
+            int options) {
+        return k.DuplicateHandle(
+                sourceProcessHandle,
+                sourceHandle,
+                targetProcessHandle,
+                targetHandle,
+                desiredAccess,
+                inheritHandle,
+                options);
+    }
+
+    @Override
+    public int GetFileSizeEx(long file, long fileSize) {
+        return k.GetFileSizeEx(file, fileSize);
+    }
+
+    @Override
+    public void GetSystemInfo(long systemInfo) {
+        k.GetSystemInfo(systemInfo);
+    }
+
+    @Override
+    public int VirtualLock(long address, long size) {
+        return k.VirtualLock(address, size);
+    }
+
+    @Override
+    public int PrefetchVirtualMemory(
+            long process, long numberOfEntries, long virtualAddresses, int flags) {
+        return k.PrefetchVirtualMemory(process, numberOfEntries, virtualAddresses, flags);
     }
 
     @Override
