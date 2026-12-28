@@ -12,4 +12,18 @@ final class UnixConstants {
             return 7 - whence; // Darwin: SEEK_HOLE=3, SEEK_DATA=4.
         return whence;
     }
+
+    static int gettidSyscall(String cpu) {
+        switch (cpu) {
+            case "aarch64":
+                return 178;
+            case "arm":
+            case "i386":
+                return 224;
+            case "x86_64":
+                return 186;
+            default:
+                return -1;
+        }
+    }
 }

@@ -22,6 +22,15 @@ public class UnixConstantsTest {
     }
 
     @Test
+    public void mapsGettidSyscallByArchitecture() {
+        assertEquals(178, UnixConstants.gettidSyscall("aarch64"));
+        assertEquals(224, UnixConstants.gettidSyscall("arm"));
+        assertEquals(224, UnixConstants.gettidSyscall("i386"));
+        assertEquals(186, UnixConstants.gettidSyscall("x86_64"));
+        assertEquals(-1, UnixConstants.gettidSyscall("unknown"));
+    }
+
+    @Test
     public void sparseSeekUsesDarwinConstantsWithoutChangingPublicValues() {
         assertEquals(4, UnixConstants.whence(WhenceFlag.SEEK_DATA.seekValue(), true));
         assertEquals(3, UnixConstants.whence(WhenceFlag.SEEK_HOLE.seekValue(), true));
