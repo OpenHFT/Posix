@@ -182,3 +182,14 @@ The detailed test strategy is maintained at repository level, but for Posix the 
 * **Static analysis** via Checkstyle and SpotBugs (wired through the shared `quality` profile) are used to keep the codebase within Chronicle’s safe coding patterns.
 
 These layers give reasonable confidence that high-level Chronicle modules can rely on Posix without being directly coupled to native details.
+
+== First provider selection and interrupts
+First provider selection runs native loading on a dedicated thread and waits for
+completion, preserving the caller's interrupt status, including on failure.
+This prevents both existing and newly arriving shutdown interrupts from poisoning
+JNR's static initialisation before its first mapped-file flush. Loading failures
+retain their original cause.
+`NativeLoaderInterruptTest` interrupts the caller after loading starts and checks
+that native extraction can still use an interruptible file channel.
+`InterruptedProviderLoadTest` starts a fresh JVM so the regression cannot be hidden
+by another test having loaded the native library first.
