@@ -373,7 +373,7 @@ public interface PosixAPI {
      */
     default String sched_getaffinity_summary(int pid) {
         final int nprocs_conf = get_nprocs_conf();
-        final int size = (int) Math.max(8L, ((long) nprocs_conf + 63) / 64 * 8);
+        final int size = PosixAPIHolder.cpuSetSize(nprocs_conf);
         long ptr = malloc(size);
         boolean set = false;
         int start = 0;
@@ -427,7 +427,7 @@ public interface PosixAPI {
         final int nprocs_conf = get_nprocs_conf();
         if (cpu < 0 || cpu >= nprocs_conf)
             throw new IllegalArgumentException("CPU outside configured range: " + cpu);
-        final int size = (int) Math.max(8L, ((long) nprocs_conf + 63) / 64 * 8);
+        final int size = PosixAPIHolder.cpuSetSize(nprocs_conf);
         long ptr = malloc(size);
         try {
             for (int i = 0; i < size; i += 4)
@@ -455,7 +455,7 @@ public interface PosixAPI {
         final int nprocs_conf = get_nprocs_conf();
         if (from < 0 || to < from || to >= nprocs_conf)
             throw new IllegalArgumentException("Invalid inclusive CPU range: " + from + "-" + to);
-        final int size = (int) Math.max(8L, ((long) nprocs_conf + 63) / 64 * 8);
+        final int size = PosixAPIHolder.cpuSetSize(nprocs_conf);
         long ptr = malloc(size);
         try {
             for (int i = 0; i < size; i += 4)

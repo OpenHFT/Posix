@@ -219,7 +219,7 @@ public class JNRPosixAPITest {
 
         int gettid = jnr.gettid();
         int count = jnr.get_nprocs_conf();
-        int size = Math.max(8, (count + 63) / 64 * 8);
+        int size = net.openhft.posix.internal.PosixAPIHolder.cpuSetSize(count);
         long original = jnr.malloc(size);
         boolean captured = false;
         try {
